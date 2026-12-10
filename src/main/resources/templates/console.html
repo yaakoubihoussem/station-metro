@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Console MQTT')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar('console')}"></aside>
+
+<main class="content">
+    <header class="page-header reveal">
+        <div>
+            <div class="eyebrow">Ingestion MQTT</div>
+            <h1 class="title">Console de suivi</h1>
+            <p class="lead-muted">Trames brutes reçues par le broker, affichées en direct à leur arrivée.</p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span th:if="${connecte}" class="tag tag-green">Broker connecté</span>
+            <span th:unless="${connecte}" class="tag tag-red">Broker deconnecte</span>
+            <form method="post" th:action="@{/console/effacer}">
+                <button class="btn btn-ghost"><i class="ph-bold ph-eraser"></i>Effacer la console</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="terminal reveal" style="--i:1">
+        <div class="terminal-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="label" th:text="'mqtt://localhost:1883 · ' + ${topic}">topic</span>
+        </div>
+        <pre class="terminal-body" id="console"><span class="info" th:text="'[INFO] Abonné au topic : ' + ${topic}"></span>
+<th:block th:each="ligne : ${lignes}"><span class="recu" th:text="${ligne}"></span>
+</th:block></pre>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script>
+    // Les nouvelles trames arrivent par WebSocket et s'ajoutent sous la ligne [INFO]
+    const consoleEl = document.getElementById('console');
+    const client = new StompJs.Client({
+        brokerURL: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'
+    });
+    client.onConnect = () => client.subscribe('/topic/console', frame => {
+        const ligne = document.createElement('span');
+        ligne.className = 'recu';
+        ligne.textContent = frame.body;
+        consoleEl.firstElementChild.after('\n', ligne);
+    });
+    client.activate();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body>
+<main class="login-page">
+    <div class="login-card reveal">
+        <div class="brand justify-content-center pb-4">
+            <span class="brand-mark">SM</span>
+            <span>StationMeteo<small>Supervision IoT</small></span>
+        </div>
+
+        <div class="panel p-4 p-md-5">
+            <h1 class="title" style="font-size: 34px">Connexion</h1>
+            <p class="lead-muted mb-4">Accédez à la plateforme de supervision.</p>
+
+            <div class="alert-soft bg-red mb-3" th:if="${param.error}">
+                <i class="ph-bold ph-warning-circle"></i>Identifiant ou mot de passe incorrect.
+            </div>
+            <div class="alert-soft bg-green mb-3" th:if="${param.logout}">
+                <i class="ph-bold ph-check-circle"></i>Vous êtes déconnecté.
+            </div>
+
+            <form method="post" th:action="@{/login}">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Identifiant</label>
+                    <input class="form-control" id="username" name="username" autocomplete="username" autofocus required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-dark w-100 justify-content-center py-2">Se connecter</button>
+            </form>
+        </div>
+
+        <div class="demo-accounts text-center mt-4">
+            Comptes de démonstration :
+            <code>admin / admin123</code> (gestion) ·
+            <code>operateur / operateur123</code> (lecture)
+        </div>
+    </div>
+</main>
+</body>
+</html>

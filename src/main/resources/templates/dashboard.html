@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+
+<main class="content">
+    <header class="page-header reveal">
+        <div>
+            <div class="eyebrow">Temps réel · WebSocket STOMP</div>
+            <h1 class="title">Tableau de bord</h1>
+            <p class="lead-muted">Les valeurs se mettent à jour à chaque nouvelle mesure, sans recharger la page.</p>
+        </div>
+        <span id="statut-ws" class="tag tag-gray">Connexion…</span>
+    </header>
+
+    <section class="bento mb-3">
+        <div class="panel span-2 reveal" th:each="entry, it : ${dernieres}" th:style="'--i:' + ${it.count}">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="fw-medium" style="color: var(--ink)" th:text="'Capteur ' + ${entry.key.id}">Capteur C01</div>
+                    <div class="form-text mt-0" th:text="${entry.key.emplacement.nom}">Serre A1</div>
+                </div>
+                <span class="tag tag-green">Actif</span>
+            </div>
+            <div class="d-flex gap-4" th:id="'carte-' + ${entry.key.id}">
+                <div>
+                    <div class="stat temp" th:text="${entry.value != null} ? ${entry.value.temperature} + ' °C' : '--'">22.5 °C</div>
+                    <div class="form-text"><i class="ph-bold ph-thermometer"></i> Température</div>
+                </div>
+                <div>
+                    <div class="stat hum" th:text="${entry.value != null} ? ${entry.value.humidite} + ' %' : '--'">65 %</div>
+                    <div class="form-text"><i class="ph-bold ph-drop"></i> Humidité</div>
+                </div>
+            </div>
+        </div>
+        <div class="panel span-6" th:if="${#maps.isEmpty(dernieres)}" style="color: var(--muted)">
+            Aucun capteur actif. Déclarez un capteur dans l'administration.
+        </div>
+    </section>
+
+    <div class="panel reveal" style="--i:4">
+        <div class="panel-title">Évolution de la temperature et de l'humidite (20 dernières mesures)</div>
+        <canvas id="graphique" height="110"></canvas>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:inline="javascript">
+    const initiales = /*[[${recentes}]]*/ [];
+    const fmt = v => Number(v).toFixed(1);
+    const libelle = m => m.horodatage.substring(11, 19) + ' ' + m.capteurId;
+
+    Chart.defaults.font.family = "'Geist', sans-serif";
+    Chart.defaults.color = '#787774';
+    const serie = (label, couleur, axe) => ({
+        label, yAxisID: axe, borderColor: couleur, backgroundColor: couleur,
+        borderWidth: 2, tension: 0.35, pointRadius: 2, data: []
+    });
+
+    const graphique = new Chart(document.getElementById('graphique'), {
+        type: 'line',
+        data: {
+            labels: initiales.map(libelle),
+            datasets: [
+                {...serie('Température (°C)', '#9F2F2D', 'temp'), data: initiales.map(m => m.temperature)},
+                {...serie('Humidité (%)', '#1F6C9F', 'hum'), data: initiales.map(m => m.humidite)}
+            ]
+        },
+        options: {
+            animation: false,
+            interaction: {mode: 'index', intersect: false},
+            plugins: {legend: {align: 'end', labels: {boxWidth: 10, boxHeight: 10}}},
+            scales: {
+                x: {grid: {display: false}},
+                temp: {position: 'left', grid: {color: '#F0F0EE'}, title: {display: true, text: '°C'}},
+                hum: {position: 'right', grid: {display: false}, title: {display: true, text: '%'}}
+            }
+        }
+    });
+
+    const statut = document.getElementById('statut-ws');
+    const client = new StompJs.Client({
+        brokerURL: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'
+    });
+
+    client.onConnect = () => {
+        console.log('Connexion WebSocket STOMP etablie');
+        statut.className = 'tag tag-green';
+        statut.textContent = 'En direct';
+
+        client.subscribe('/topic/mesures', frame => {
+            const m = JSON.parse(frame.body);
+
+            const carte = document.getElementById('carte-' + m.capteurId);
+            if (carte) {
+                carte.querySelector('.temp').textContent = fmt(m.temperature) + ' °C';
+                carte.querySelector('.hum').textContent = fmt(m.humidite) + ' %';
+            }
+
+            graphique.data.labels.push(libelle(m));
+            graphique.data.datasets[0].data.push(m.temperature);
+            graphique.data.datasets[1].data.push(m.humidite);
+            if (graphique.data.labels.length > 20) {
+                graphique.data.labels.shift();
+                graphique.data.datasets.forEach(d => d.data.shift());
+            }
+            graphique.update();
+        });
+    };
+    client.onWebSocketClose = () => {
+        statut.className = 'tag tag-red';
+        statut.textContent = 'Déconnecté';
+    };
+
+    client.activate();
+</script>
+</body>
+</html>

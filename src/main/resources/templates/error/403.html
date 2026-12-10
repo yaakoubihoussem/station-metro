@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Accès refusé')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar('')}"></aside>
+<main class="content">
+    <div class="eyebrow">Erreur 403</div>
+    <h1 class="title">Accès refusé</h1>
+    <p class="lead-muted">Cette action est réservée aux administrateurs. Connectez-vous avec un compte administrateur pour gerer les capteurs.</p>
+    <a class="btn btn-ghost mt-3" th:href="@{/capteurs}"><i class="ph-bold ph-arrow-left"></i>Retour aux capteurs</a>
+</main>
+</body>
+</html>

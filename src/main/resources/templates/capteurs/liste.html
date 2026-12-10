@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Capteurs')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar('capteurs')}"></aside>
+
+<main class="content">
+    <header class="page-header reveal">
+        <div>
+            <div class="eyebrow">Administration</div>
+            <h1 class="title">Parc de capteurs</h1>
+            <p class="lead-muted">Les capteurs déclarés ici sont les seuls dont les mesures MQTT sont enregistrées.</p>
+        </div>
+        <a sec:authorize="hasRole('ADMIN')" class="btn btn-dark" th:href="@{/capteurs/nouveau}"><i class="ph-bold ph-plus"></i>Ajouter un capteur</a>
+    </header>
+
+    <div class="panel table-panel reveal" style="--i:1">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Identifiant</th><th>Nom</th><th>Type</th><th>Emplacement</th><th>Statut</th>
+                <th sec:authorize="hasRole('ADMIN')" class="text-end">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(capteurs)}">
+                <td colspan="6" class="empty">Aucun capteur enregistré.</td>
+            </tr>
+            <tr th:each="c : ${capteurs}">
+                <td class="mono fw-medium" th:text="${c.id}">C01</td>
+                <td th:text="${c.nom}">Capteur Serre</td>
+                <td th:text="${c.type}">Temp/Hum</td>
+                <td>
+                    <i class="ph-bold ph-map-pin" style="color: var(--muted)"></i>
+                    <span th:text="${c.emplacement.nom}">Serre A1</span>
+                </td>
+                <td>
+                    <span th:if="${c.actif}" class="tag tag-green">Actif</span>
+                    <span th:unless="${c.actif}" class="tag tag-gray">Inactif</span>
+                </td>
+                <td sec:authorize="hasRole('ADMIN')" class="text-end text-nowrap">
+                    <a class="btn btn-ghost btn-icon" title="Modifier" th:href="@{/capteurs/{id}/modifier(id=${c.id})}"><i class="ph-bold ph-pencil-simple"></i></a>
+                    <form class="d-inline" method="post" th:action="@{/capteurs/{id}/supprimer(id=${c.id})}"
+                          onsubmit="return confirm('Supprimer ce capteur et toutes ses mesures ?')">
+                        <button class="btn btn-danger-ghost btn-icon" title="Supprimer"><i class="ph-bold ph-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Accueil')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar('accueil')}"></aside>
+
+<main class="content">
+    <header class="page-header reveal">
+        <div>
+            <div class="eyebrow" th:text="${station.nom} + ' · v' + ${station.version}">StationMeteo-Backend · v1.0.0</div>
+            <h1 class="title" th:text="${station.message}">Bienvenue</h1>
+            <p class="lead-muted">Système centralisé de gestion et d'ingestion de télémesures IoT :
+                les capteurs publient sur MQTT, les mesures sont enregistrées puis affichées en direct.</p>
+        </div>
+        <div class="mono text-nowrap" style="color: var(--muted)">
+            <i class="ph-bold ph-clock"></i> <span th:text="${maintenant}">10/12/2026 14:52:10</span>
+        </div>
+    </header>
+
+    <section class="bento">
+        <div class="panel span-2 reveal" style="--i:1">
+            <div class="panel-title"><span class="icon-tile bg-blue"><i class="ph-bold ph-broadcast"></i></span>Broker MQTT</div>
+            <div th:if="${brokerConnecte}"><span class="tag tag-green">Connecté</span></div>
+            <div th:unless="${brokerConnecte}"><span class="tag tag-red">Déconnecté</span></div>
+            <div class="mono mt-2" style="color: var(--muted)">tcp://localhost:1883</div>
+        </div>
+        <div class="panel span-2 reveal" style="--i:2">
+            <div class="panel-title"><span class="icon-tile bg-green"><i class="ph-bold ph-cpu"></i></span>Capteurs actifs</div>
+            <div class="stat"><span th:text="${capteursActifs}">2</span> <small th:text="'sur ' + ${capteursTotal}">sur 2</small></div>
+        </div>
+        <div class="panel span-2 reveal" style="--i:3">
+            <div class="panel-title"><span class="icon-tile bg-yellow"><i class="ph-bold ph-database"></i></span>Mesures enregistrées</div>
+            <div class="stat" th:text="${mesuresTotal}">128</div>
+        </div>
+
+        <div class="panel span-4 reveal" style="--i:4">
+            <div class="panel-title"><span class="icon-tile bg-red"><i class="ph-bold ph-thermometer"></i></span>Dernière mesure reçue</div>
+            <div th:if="${derniereMesure != null}" class="d-flex flex-wrap gap-5 align-items-end">
+                <div>
+                    <div class="stat" th:text="${derniereMesure.temperature} + ' °C'">22.5 °C</div>
+                    <div class="form-text">Température</div>
+                </div>
+                <div>
+                    <div class="stat" th:text="${derniereMesure.humidite} + ' %'">65 %</div>
+                    <div class="form-text">Humidité</div>
+                </div>
+                <div class="ms-auto text-end">
+                    <div class="fw-medium" th:text="${derniereMesure.capteur.id} + ' · ' + ${derniereMesure.capteur.nom}">C01 · Capteur Serre</div>
+                    <div class="mono" style="color: var(--muted)" th:text="${#temporals.format(derniereMesure.horodatage, 'dd/MM/yyyy HH:mm:ss')}">date</div>
+                </div>
+            </div>
+            <p th:if="${derniereMesure == null}" class="mb-0" style="color: var(--muted)">Aucune mesure pour l'instant. Publiez une trame MQTT pour commencer.</p>
+        </div>
+
+        <div class="panel span-2 reveal" style="--i:5">
+            <div class="panel-title">Accès rapide</div>
+            <div class="d-grid gap-2">
+                <a class="btn btn-ghost" th:href="@{/dashboard}"><i class="ph-bold ph-chart-line"></i>Dashboard en direct</a>
+                <a class="btn btn-ghost" th:href="@{/capteurs}"><i class="ph-bold ph-cpu"></i>Gérer les capteurs</a>
+                <a class="btn btn-ghost" th:href="@{/console}"><i class="ph-bold ph-terminal-window"></i>Console MQTT</a>
+            </div>
+        </div>
+    </section>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</main>
+</body>
+</html>
